@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>Oriens · Finanzas</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;background:#0a0a0a}
+    body{font-family:Georgia,serif;color:#e8e0d0;overscroll-behavior:none}
+    input,select,button{font-family:Georgia,serif;outline:none}
+    input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#2a2200}
+    .app{background:#0a0a0a;min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:80px}
+
+    /* PIN */
+    #pin-screen{position:fixed;inset:0;background:#0a0a0a;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px}
+    .pin-logo{font-size:11px;letter-spacing:4px;color:#C9A84C;text-transform:uppercase;margin-bottom:8px}
+    .pin-title{font-size:20px;color:#f0e8d0;margin-bottom:6px}
+    .pin-sub{font-size:12px;color:#555;margin-bottom:36px;text-align:center;line-height:1.6}
+    .pin-dots{display:flex;gap:14px;margin-bottom:32px}
+    .pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid #2a2200;background:transparent;transition:background 0.15s}
+    .pin-dot.filled{background:#C9A84C;border-color:#C9A84C}
+    .pin-dot.error{background:#e57373;border-color:#e57373}
+    .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:240px}
+    .pin-key{height:60px;border-radius:10px;border:1px solid #1e1a00;background:#111;color:#e8e0d0;font-size:20px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center}
+    .pin-key:active{background:#1a1500;border-color:#C9A84C;color:#C9A84C}
+    .pin-key.del{font-size:16px;color:#666}
+    .pin-key.empty{background:transparent;border:none;cursor:default}
+    .pin-msg{font-size:11px;color:#e57373;margin-top:16px;min-height:16px;letter-spacing:1px;text-align:center}
+    .pin-note{font-size:11px;color:#444;margin-top:10px;text-align:center;line-height:1.6}
+
+    /* APP */
+    .header{background:linear-gradient(135deg,#0f0f0f 0%,#1a1505 100%);border-bottom:1px solid #2a2200;padding:20px 20px 12px}
+    .logo{font-size:11px;letter-spacing:4px;color:#C9A84C;text-transform:uppercase;margin-bottom:4px}
+    .app-title{font-size:22px;font-weight:normal;color:#f0e8d0;margin-bottom:16px}
+    .month-row{display:flex;align-items:center;gap:8px}
+    .month-input{background:transparent;border:1px solid #2a2200;color:#C9A84C;padding:4px 8px;font-size:12px;border-radius:4px}
+    .nav{display:flex;background:#0f0f0f;border-bottom:1px solid #1a1500;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .nav::-webkit-scrollbar{display:none}
+    .nav-btn{flex:none;padding:12px 16px;font-size:11px;letter-spacing:2px;text-transform:uppercase;border:none;cursor:pointer;background:transparent;color:#666;border-bottom:2px solid transparent;transition:all 0.2s}
+    .nav-btn.active{background:#1a1500;color:#C9A84C;border-bottom:2px solid #C9A84C}
+    .card{background:#111;border:1px solid #1e1a00;border-radius:10px;padding:16px;margin:12px 16px 0}
+    .card-gold{background:linear-gradient(135deg,#1a1200 0%,#0f0d00 100%);border:1px solid #3a2e00;border-radius:10px;padding:16px;margin:12px 16px 0}
+    .lbl{font-size:10px;letter-spacing:3px;color:#666;text-transform:uppercase;margin-bottom:4px}
+    .amount{font-size:26px;font-family:Georgia,serif}
+    .amount.pos{color:#4CAF50}.amount.neg{color:#e57373}.amount.neu{color:#C9A84C}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 16px 0}
+    .mini-card{background:#111;border:1px solid #1e1a00;border-radius:8px;padding:12px 10px;text-align:center}
+    .section-title{font-size:10px;letter-spacing:3px;color:#C9A84C;text-transform:uppercase;margin-bottom:12px}
+    .inp{width:100%;background:#0a0a0a;border:1px solid #2a2200;color:#e8e0d0;padding:10px 12px;border-radius:6px;font-size:14px;margin-bottom:8px}
+    .sel{width:100%;background:#0a0a0a;border:1px solid #2a2200;color:#e8e0d0;padding:10px 12px;border-radius:6px;font-size:14px;margin-bottom:8px;appearance:none}
+    .type-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+    .type-btn{padding:10px;border-radius:6px;cursor:pointer;font-size:12px;letter-spacing:1px;text-transform:uppercase;transition:all 0.2s}
+    .type-btn.ing{border:1px solid #2a2200;background:transparent;color:#666}
+    .type-btn.ing.active{border-color:#4CAF50;background:#0a1f0a;color:#4CAF50}
+    .type-btn.gas{border:1px solid #2a2200;background:transparent;color:#666}
+    .type-btn.gas.active{border-color:#e57373;background:#1f0a0a;color:#e57373}
+    .gold-btn{background:linear-gradient(135deg,#C9A84C,#8B6520);color:#0a0a0a;border:none;padding:12px 20px;border-radius:6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;width:100%;font-family:Georgia,serif;font-weight:bold;margin-top:4px}
+    .outline-btn{background:transparent;color:#C9A84C;border:1px solid #2a2200;padding:12px 20px;border-radius:6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;width:100%;font-family:Georgia,serif;margin-top:8px}
+    .tx-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1a1a1a}
+    .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .dot.ing{background:#4CAF50}.dot.gas{background:#e57373}
+    .tx-desc{font-size:13px;color:#e8e0d0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tx-meta{font-size:10px;color:#555}
+    .tx-amt{font-size:13px;flex-shrink:0}
+    .del-btn{background:none;border:none;color:#333;cursor:pointer;font-size:11px;margin-top:2px;display:block}
+    .progress-wrap{margin-bottom:10px}
+    .progress-track{background:#1a1a1a;border-radius:2px;height:4px}
+    .progress-bar{height:4px;border-radius:2px;transition:width 0.5s ease}
+    .tag{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:20px;padding:4px 10px;font-size:11px;color:#aaa;display:inline-block;margin:3px}
+    .fab{position:fixed;bottom:20px;right:calc(50% - 215px + 20px);width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#C9A84C,#8B6520);border:none;color:#0a0a0a;font-size:24px;cursor:pointer;box-shadow:0 4px 20px rgba(201,168,76,0.4);z-index:100}
+    @media(max-width:430px){.fab{right:20px}}
+    .bar-chart{display:flex;align-items:flex-end;gap:6px;height:90px;width:100%}
+    .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+    .bar{width:100%;min-height:4px;border-radius:3px 3px 0 0}
+    .bar-lbl{font-size:9px;color:#888;text-align:center;line-height:1.2}
+    .legend-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+    .legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+    .legend-name{flex:1;font-size:11px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .legend-val{font-size:11px;color:#C9A84C}
+    .empty{color:#444;font-size:13px}
+    .danger-btn{background:#1a0000;color:#e57373;border:1px solid #3a0000;padding:12px 20px;border-radius:6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;width:100%;font-family:Georgia,serif;margin-top:4px}
+    .divider{border:none;border-top:1px solid #1a1a1a;margin:14px 0}
+    .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1a1200;border:1px solid #C9A84C;color:#C9A84C;padding:10px 20px;border-radius:8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;z-index:9999;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap}
+    .toast.show{opacity:1}
+  </style>
+</head>
+<body>
+
+<!-- PIN SCREEN -->
+<div id="pin-screen">
+  <div class="pin-logo">Oriens · Finanzas</div>
+  <div class="pin-title" id="pin-title">Control Financiero</div>
+  <div class="pin-sub" id="pin-sub">Ingresa tu PIN de acceso</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="d0"></div>
+    <div class="pin-dot" id="d1"></div>
+    <div class="pin-dot" id="d2"></div>
+    <div class="pin-dot" id="d3"></div>
+  </div>
+  <div class="pin-pad">
+    <button class="pin-key" onclick="pinKey('1')">1</button>
+    <button class="pin-key" onclick="pinKey('2')">2</button>
+    <button class="pin-key" onclick="pinKey('3')">3</button>
+    <button class="pin-key" onclick="pinKey('4')">4</button>
+    <button class="pin-key" onclick="pinKey('5')">5</button>
+    <button class="pin-key" onclick="pinKey('6')">6</button>
+    <button class="pin-key" onclick="pinKey('7')">7</button>
+    <button class="pin-key" onclick="pinKey('8')">8</button>
+    <button class="pin-key" onclick="pinKey('9')">9</button>
+    <button class="pin-key empty"></button>
+    <button class="pin-key" onclick="pinKey('0')">0</button>
+    <button class="pin-key del" onclick="pinDel()">⌫</button>
+  </div>
+  <div class="pin-msg" id="pin-msg"></div>
+  <div class="pin-note" id="pin-note"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MAIN APP -->
+<div class="app" id="main-app" style="display:none">
+  <div class="header">
+    <div class="logo">Oriens · Finanzas</div>
+    <div class="app-title">Control Financiero</div>
+    <div class="month-row">
+      <span style="font-size:11px;color:#555">Período:</span>
+      <input class="month-input" type="month" id="monthPicker" />
+    </div>
+  </div>
+  <div class="nav" id="nav"></div>
+  <div id="view"></div>
+  <button class="fab" id="fab" onclick="setView('registrar')">+</button>
+</div>
+
+<script>
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+const KEY='oriens_finanzas_v1', PIN_KEY='oriens_pin_v1';
+const GOLD=['#C9A84C','#E8C97A','#A07830','#F0D890','#8B6520','#D4AF37','#B8972A'];
+const DEF_CATS={ingreso:['Honorarios','Consultoría','Inversiones','Otros ingresos'],gasto:['Operación','Nómina','Marketing','Servicios','Personal','Otros gastos']};
+
+let state=(()=>{try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch{}return null})()||{transactions:[],categories:JSON.parse(JSON.stringify(DEF_CATS)),budgets:{}};
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
+function getPin(){try{return localStorage.getItem(PIN_KEY)||''}catch{return''}}
+function savePin(p){try{localStorage.setItem(PIN_KEY,p)}catch{}}
+
+function today(){return new Date().toISOString().split('T')[0]}
+function currentMonth(){return today().slice(0,7)}
+function fmt(n){return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n||0)}
+function monthLabel(m){const[y,mo]=m.split('-');return new Date(y,mo-1).toLocaleString('es-MX',{month:'long',year:'numeric'})}
+function h(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+let currentView='dashboard';
+let formState={type:'gasto',amount:'',category:'',description:'',date:today()};
+let newCat={type:'gasto',name:''};
+let selMonth=currentMonth();
+let _bCat='';
+
+// ── PIN ───────────────────────────────────────────────────────────────────────
+let pinBuf='', pinMode='enter', pinFirst='';
+
+function initPin(){
+  const stored=getPin();
+  if(!stored){
+    pinMode='setup1';
+    document.getElementById('pin-title').textContent='Crear PIN';
+    document.getElementById('pin-sub').textContent='Primera vez: elige un PIN de 4 dígitos para proteger tu app';
+    document.getElementById('pin-note').textContent='Se te pedirá cada vez que abras la app.';
+  }
+}
+
+function pinKey(d){
+  if(pinBuf.length>=4)return;
+  pinBuf+=d; updateDots();
+  if(pinBuf.length===4)setTimeout(checkPin,140);
+}
+function pinDel(){pinBuf=pinBuf.slice(0,-1);updateDots();document.getElementById('pin-msg').textContent=''}
+function updateDots(mode=''){
+  for(let i=0;i<4;i++){
+    const el=document.getElementById('d'+i);
+    el.className='pin-dot';
+    if(mode==='error')el.classList.add('error');
+    else if(i<pinBuf.length)el.classList.add('filled');
+  }
+}
+function shakeReset(msg){
+  updateDots('error');
+  document.getElementById('pin-msg').textContent=msg;
+  setTimeout(()=>{pinBuf='';updateDots()},700);
+}
+function checkPin(){
+  if(pinMode==='setup1'){
+    pinFirst=pinBuf; pinBuf=''; updateDots();
+    pinMode='setup2';
+    document.getElementById('pin-sub').textContent='Confirma tu PIN';
+    document.getElementById('pin-msg').textContent='';
+    return;
+  }
+  if(pinMode==='setup2'){
+    if(pinBuf===pinFirst){savePin(pinBuf);unlockApp();}
+    else{shakeReset('Los PINs no coinciden');pinFirst='';setTimeout(()=>{pinMode='setup1';document.getElementById('pin-sub').textContent='Elige un PIN de 4 dígitos';document.getElementById('pin-msg').textContent=''},900);}
+    return;
+  }
+  if(pinBuf===getPin())unlockApp();
+  else shakeReset('PIN incorrecto');
+}
+function unlockApp(){
+  document.getElementById('pin-screen').style.display='none';
+  document.getElementById('main-app').style.display='';
+  document.getElementById('monthPicker').value=selMonth;
+  document.getElementById('monthPicker').addEventListener('change',e=>{selMonth=e.target.value;render();});
+  render();
+}
+function startChangePin(){
+  pinBuf='';pinFirst='';pinMode='setup1';
+  document.getElementById('pin-title').textContent='Nuevo PIN';
+  document.getElementById('pin-sub').textContent='Elige un nuevo PIN de 4 dígitos';
+  document.getElementById('pin-msg').textContent='';
+  document.getElementById('pin-note').textContent='';
+  updateDots();
+  document.getElementById('main-app').style.display='none';
+  document.getElementById('pin-screen').style.display='flex';
+}
+
+// ── COMPUTED ──────────────────────────────────────────────────────────────────
+function monthTx(){return state.transactions.filter(t=>t.date.startsWith(selMonth))}
+function totalIng(){return monthTx().filter(t=>t.type==='ingreso').reduce((s,t)=>s+t.amount,0)}
+function totalGas(){return monthTx().filter(t=>t.type==='gasto').reduce((s,t)=>s+t.amount,0)}
+function balance(){return totalIng()-totalGas()}
+function byCat(){const m={};monthTx().forEach(t=>{m[t.category]=(m[t.category]||0)+t.amount});return m}
+function gastoSlices(){return state.categories.gasto.filter(c=>byCat()[c]).map((c,i)=>({label:c,value:byCat()[c],color:GOLD[i%GOLD.length]}))}
+function last6(){
+  const months=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date();d.setMonth(d.getMonth()-i);
+    const m=d.toISOString().slice(0,7);
+    const ing=state.transactions.filter(t=>t.type==='ingreso'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0);
+    const gas=state.transactions.filter(t=>t.type==='gasto'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0);
+    months.push({m,ing,gas});
+  }
+  return months;
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+function barChart(data,color){
+  const max=Math.max(...data.map(d=>d.value),1);
+  return`<div class="bar-chart">${data.map(d=>`<div class="bar-col"><div class="bar" style="height:${Math.max((d.value/max)*80,4)}px;background:${color}"></div><span class="bar-lbl">${h(d.label)}</span></div>`).join('')}</div>`;
+}
+function donutSVG(slices,size=100){
+  const total=slices.reduce((s,x)=>s+x.value,0);
+  if(!total)return`<svg width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1a1a1a" stroke-width="18"/></svg>`;
+  const r=40,circ=2*Math.PI*r;let cum=0;
+  const arcs=slices.map(s=>{const pct=s.value/total,dash=circ*pct,off=circ*(1-cum);cum+=pct;return`<circle cx="50" cy="50" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${dash} ${circ-dash}" stroke-dashoffset="${off}" transform="rotate(-90 50 50)"/>`;}).join('');
+  return`<svg width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#1a1a1a" stroke-width="18"/>${arcs}<text x="50" y="54" text-anchor="middle" fill="#C9A84C" font-size="10" font-family="Georgia,serif">${slices.length}</text></svg>`;
+}
+
+// ── VIEWS ─────────────────────────────────────────────────────────────────────
+function viewDashboard(){
+  const bal=balance(),ing=totalIng(),gas=totalGas(),cls=bal>0?'pos':bal<0?'neg':'neu';
+  const tx=monthTx().slice(0,5),l6=last6();
+  return`
+  <div class="card-gold"><div class="lbl">Balance del mes</div><div class="amount ${cls}">${fmt(bal)}</div><div style="font-size:11px;color:#666;margin-top:4px">${monthLabel(selMonth)}</div></div>
+  <div class="row3">
+    <div class="mini-card"><div style="font-size:9px;color:#4CAF50;letter-spacing:2px;margin-bottom:4px">INGRESOS</div><div style="font-size:15px;color:#4CAF50">${fmt(ing)}</div></div>
+    <div class="mini-card"><div style="font-size:9px;color:#e57373;letter-spacing:2px;margin-bottom:4px">GASTOS</div><div style="font-size:15px;color:#e57373">${fmt(gas)}</div></div>
+    <div class="mini-card"><div style="font-size:9px;color:#C9A84C;letter-spacing:2px;margin-bottom:4px">MOVS.</div><div style="font-size:15px;color:#C9A84C">${monthTx().length}</div></div>
+  </div>
+  <div class="card"><div class="section-title">Evolución 6 meses</div>
+    <div style="display:flex;gap:12px">
+      <div style="flex:1"><div style="font-size:9px;color:#4CAF50;margin-bottom:4px">Ingresos</div>${barChart(l6.map(m=>({label:m.m.slice(5),value:m.ing})),'#4CAF50')}</div>
+      <div style="flex:1"><div style="font-size:9px;color:#e57373;margin-bottom:4px">Gastos</div>${barChart(l6.map(m=>({label:m.m.slice(5),value:m.gas})),'#e57373')}</div>
+    </div>
+  </div>
+  ${tx.length?`<div class="card"><div class="section-title">Últimos movimientos</div>${tx.map(t=>`<div class="tx-item"><div class="dot ${t.type==='ingreso'?'ing':'gas'}"></div><div style="flex:1;min-width:0"><div class="tx-desc">${h(t.description||t.category)}</div><div class="tx-meta">${h(t.category)} · ${t.date}</div></div><div class="tx-amt" style="color:${t.type==='ingreso'?'#4CAF50':'#e57373'}">${t.type==='ingreso'?'+':'-'}${fmt(t.amount)}</div></div>`).join('')}</div>`:''}`;
+}
+
+function viewRegistrar(){
+  const cats=state.categories[formState.type];
+  return`<div class="card"><div class="section-title">Nuevo movimiento</div>
+    <div class="type-row">
+      <button class="type-btn ing${formState.type==='ingreso'?' active':''}" onclick="setFormType('ingreso')">▲ Ingreso</button>
+      <button class="type-btn gas${formState.type==='gasto'?' active':''}" onclick="setFormType('gasto')">▼ Gasto</button>
+    </div>
+    <input class="inp" type="number" placeholder="Monto (MXN)" value="${h(formState.amount)}" oninput="formState.amount=this.value" />
+    <select class="sel" onchange="formState.category=this.value">
+      <option value="">Selecciona categoría</option>
+      ${cats.map(c=>`<option value="${h(c)}"${formState.category===c?' selected':''}>${h(c)}</option>`).join('')}
+    </select>
+    <input class="inp" type="text" placeholder="Descripción (opcional)" value="${h(formState.description)}" oninput="formState.description=this.value" />
+    <input class="inp" type="date" value="${formState.date}" oninput="formState.date=this.value" />
+    <button class="gold-btn" onclick="addTransaction()">Registrar</button>
+  </div>`;
+}
+
+function viewHistorial(){
+  const tx=monthTx();
+  return`<div class="card"><div class="section-title">Historial · ${monthLabel(selMonth)}</div>
+    ${tx.length===0?'<div class="empty">Sin movimientos en este período.</div>':''}
+    ${tx.map(t=>`<div class="tx-item"><div class="dot ${t.type==='ingreso'?'ing':'gas'}"></div><div style="flex:1;min-width:0"><div class="tx-desc">${h(t.description||t.category)}</div><div class="tx-meta">${h(t.category)} · ${t.date}</div></div><div style="text-align:right;flex-shrink:0"><div class="tx-amt" style="color:${t.type==='ingreso'?'#4CAF50':'#e57373'}">${t.type==='ingreso'?'+':'-'}${fmt(t.amount)}</div><button class="del-btn" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('')}
+  </div>`;
+}
+
+function viewReportes(){
+  const bc=byCat(),slices=gastoSlices();
+  const budRows=state.categories.gasto.map(c=>{
+    const key=`${c}-${selMonth}`,budget=state.budgets[key]||0,spent=bc[c]||0;
+    const pct=budget?Math.min((spent/budget)*100,100):0;
+    const barColor=pct>90?'#e57373':pct>70?'#ffb74d':'#C9A84C';
+    return`<div class="progress-wrap"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11px;color:#aaa">${h(c)}</span><span style="font-size:11px;color:${budget?(pct>90?'#e57373':'#C9A84C'):'#444'}">${fmt(spent)} ${budget?`/ ${fmt(budget)}`:'(sin límite)'}</span></div>${budget>0?`<div class="progress-track"><div class="progress-bar" style="width:${pct}%;background:${barColor}"></div></div>`:''}</div>`;
+  }).join('');
+  const catOpts=state.categories.gasto.map(c=>`<option value="${h(c)}">${h(c)}</option>`).join('');
+  return`
+  <div class="card"><div class="section-title">Distribución de gastos</div>
+    <div style="display:flex;gap:16px;align-items:center">${donutSVG(slices,100)}
+      <div style="flex:1">${slices.map(s=>`<div class="legend-row"><div class="legend-dot" style="background:${s.color}"></div><div class="legend-name">${h(s.label)}</div><div class="legend-val">${fmt(s.value)}</div></div>`).join('')}</div>
+    </div>
+  </div>
+  <div class="card"><div class="section-title">Presupuesto por categoría</div>
+    ${budRows}
+    <hr class="divider">
+    <div style="font-size:10px;color:#555;letter-spacing:2px;margin-bottom:8px">ESTABLECER LÍMITE</div>
+    <select class="sel" onchange="_bCat=this.value"><option value="">Categoría</option>${catOpts}</select>
+    <input class="inp" type="number" placeholder="Límite mensual (MXN)" id="bAmt" />
+    <button class="gold-btn" onclick="saveBudget()">Guardar límite</button>
+  </div>
+  <div class="card"><div class="section-title">Exportar a Excel</div>
+    <div style="font-size:12px;color:#666;margin-bottom:12px;line-height:1.7">Genera un archivo <strong style="color:#C9A84C">.xlsx</strong> con tus movimientos, resumen por categoría y presupuestos.</div>
+    <button class="gold-btn" onclick="exportExcel('mes')">⬇ Exportar mes actual</button>
+    <button class="outline-btn" onclick="exportExcel('todo')">⬇ Exportar historial completo</button>
+  </div>`;
+}
+
+function viewAjustes(){
+  return`
+  <div class="card"><div class="section-title">Categorías personalizadas</div>
+    <div class="type-row">
+      <button class="type-btn ing${newCat.type==='ingreso'?' active':''}" onclick="setNewCatType('ingreso')">Ingreso</button>
+      <button class="type-btn gas${newCat.type==='gasto'?' active':''}" onclick="setNewCatType('gasto')">Gasto</button>
+    </div>
+    <input class="inp" type="text" placeholder="Nombre de categoría" value="${h(newCat.name)}" oninput="newCat.name=this.value" />
+    <button class="gold-btn" onclick="addCategory()">Agregar categoría</button>
+    ${['ingreso','gasto'].map(type=>`<div style="margin-top:14px"><div style="font-size:10px;color:${type==='ingreso'?'#4CAF50':'#e57373'};letter-spacing:2px;margin-bottom:6px">${type==='ingreso'?'INGRESOS':'GASTOS'}</div><div>${state.categories[type].map(c=>`<span class="tag">${h(c)}</span>`).join('')}</div></div>`).join('')}
+  </div>
+  <div class="card"><div class="section-title">Seguridad · PIN</div>
+    <div style="font-size:12px;color:#666;margin-bottom:12px;line-height:1.7">Modifica tu PIN de acceso. Se aplicará la próxima vez que abras la app.</div>
+    <button class="outline-btn" onclick="startChangePin()">Cambiar PIN</button>
+  </div>
+  <div class="card"><div class="section-title">Datos</div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">${state.transactions.length} movimientos registrados en total.</div>
+    <button class="danger-btn" onclick="clearAll()">Borrar todos los datos</button>
+  </div>`;
+}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────────────────────────
+function exportExcel(scope){
+  const tx=scope==='mes'?monthTx():state.transactions;
+  if(!tx.length){showToast('Sin movimientos para exportar');return}
+
+  const wb=XLSX.utils.book_new();
+
+  // Hoja 1: Movimientos
+  const rows=[['Fecha','Tipo','Categoría','Descripción','Monto (MXN)']];
+  tx.forEach(t=>rows.push([t.date,t.type==='ingreso'?'Ingreso':'Gasto',t.category,t.description||'',t.amount]));
+  const ws1=XLSX.utils.aoa_to_sheet(rows);
+  ws1['!cols']=[{wch:12},{wch:10},{wch:18},{wch:28},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Movimientos');
+
+  // Hoja 2: Resumen
+  const bc2={};tx.forEach(t=>{bc2[t.category]=(bc2[t.category]||0)+t.amount});
+  const sum=[['Categoría','Total (MXN)','Tipo']];
+  state.categories.ingreso.forEach(c=>{if(bc2[c])sum.push([c,bc2[c],'Ingreso'])});
+  state.categories.gasto.forEach(c=>{if(bc2[c])sum.push([c,bc2[c],'Gasto'])});
+  sum.push(['','','']);
+  const tIng=tx.filter(t=>t.type==='ingreso').reduce((s,t)=>s+t.amount,0);
+  const tGas=tx.filter(t=>t.type==='gasto').reduce((s,t)=>s+t.amount,0);
+  sum.push(['TOTAL INGRESOS',tIng,'']);
+  sum.push(['TOTAL GASTOS',tGas,'']);
+  sum.push(['BALANCE',tIng-tGas,'']);
+  const ws2=XLSX.utils.aoa_to_sheet(sum);
+  ws2['!cols']=[{wch:22},{wch:16},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Resumen');
+
+  // Hoja 3: Presupuestos
+  const bcM={};monthTx().forEach(t=>{bcM[t.category]=(bcM[t.category]||0)+t.amount});
+  const bud=[['Categoría','Presupuesto (MXN)','Gastado (MXN)','Disponible (MXN)','% Usado']];
+  state.categories.gasto.forEach(c=>{
+    const budget=state.budgets[`${c}-${selMonth}`]||0,spent=bcM[c]||0;
+    if(budget)bud.push([c,budget,spent,budget-spent,+(spent/budget*100).toFixed(1)]);
+  });
+  if(bud.length>1){const ws3=XLSX.utils.aoa_to_sheet(bud);ws3['!cols']=[{wch:20},{wch:18},{wch:16},{wch:18},{wch:10}];XLSX.utils.book_append_sheet(wb,ws3,'Presupuestos')}
+
+  XLSX.writeFile(wb,scope==='mes'?`Finanzas_${selMonth}.xlsx`:`Finanzas_Historial_${today()}.xlsx`);
+  showToast('Archivo descargado ✓');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────────
+function addTransaction(){
+  const amt=parseFloat(formState.amount);
+  if(!amt||!formState.category){showToast('Ingresa monto y categoría');return}
+  state.transactions.unshift({id:Date.now(),type:formState.type,amount:amt,category:formState.category,description:formState.description,date:formState.date});
+  persist();
+  formState={type:'gasto',amount:'',category:'',description:'',date:today()};
+  render();showToast('Movimiento registrado ✓');
+}
+function deleteTx(id){if(!confirm('¿Eliminar este movimiento?'))return;state.transactions=state.transactions.filter(t=>t.id!==id);persist();render()}
+function setFormType(type){formState={...formState,type,category:''};render()}
+function setNewCatType(type){newCat={...newCat,type};render()}
+function addCategory(){if(!newCat.name.trim())return;state.categories[newCat.type].push(newCat.name.trim());newCat.name='';persist();render();showToast('Categoría agregada ✓')}
+function saveBudget(){
+  const cat=_bCat||'',amt=parseFloat(document.getElementById('bAmt')?.value);
+  if(!cat||!amt){showToast('Selecciona categoría y monto');return}
+  state.budgets[`${cat}-${selMonth}`]=amt;persist();render();showToast('Presupuesto guardado ✓');
+}
+function clearAll(){if(confirm('¿Borrar TODOS los datos? Esta acción no se puede deshacer.')){state.transactions=[];state.budgets={};persist();render();showToast('Datos eliminados')}}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+const TABS=[{key:'dashboard',label:'Inicio'},{key:'registrar',label:'Registrar'},{key:'historial',label:'Historial'},{key:'reportes',label:'Reportes'},{key:'ajustes',label:'Ajustes'}];
+function setView(v){currentView=v;render()}
+function render(){
+  document.getElementById('nav').innerHTML=TABS.map(t=>`<button class="nav-btn${currentView===t.key?' active':''}" onclick="setView('${t.key}')">${t.label}</button>`).join('');
+  document.getElementById('fab').style.display=currentView==='registrar'?'none':'';
+  const views={dashboard:viewDashboard,registrar:viewRegistrar,historial:viewHistorial,reportes:viewReportes,ajustes:viewAjustes};
+  document.getElementById('view').innerHTML=views[currentView]();
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+initPin();
+</script>
+</body>
+</html>
